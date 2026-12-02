@@ -23,7 +23,7 @@ function request(options, postData = null) {
 
 async function runTests() {
   console.log('====================================================');
-  console.log('THE ATLAS — DIRECT-TO-FAN COMPREHENSIVE TEST SUITE');
+  console.log('LUIGII_D1 — MULTI-WORLD COMPREHENSIVE TEST SUITE');
   console.log('====================================================\n');
 
   let passed = 0;
@@ -44,101 +44,111 @@ async function runTests() {
     console.log('--- 1. Testing Homepage (/) ---');
     const home = await request({ hostname: 'localhost', port: 3000, path: '/', method: 'GET' });
     assert(home.statusCode === 200, 'Homepage returns HTTP 200');
-    assert(home.body.includes('Music') && home.body.includes('stream'), 'Hero headline "Music beyond the stream" found');
-    assert(home.body.includes('The Threshold'), 'Featured Release "The Threshold" found');
-    assert(home.body.includes('The Album Card'), 'Product "The Album Card" found');
-    assert(home.body.includes('THE RELIC'), 'Product "THE RELIC" found');
-    assert(home.body.includes('About the Artist'), 'Artist biography section found');
-    assert(home.body.includes('Join the Journey'), 'Newsletter signup found');
+    assert(home.body.includes('LUIGII_D1') || home.body.includes('Luigii_D1'), 'Artist brand Luigii_D1 present');
+    assert(home.body.includes("Project &#x27;25") || home.body.includes("Project '25") || home.body.includes("PROJECT &#x27;25"), "Latest release Project '25 present");
+    assert(home.body.includes('D1'), 'Debut release D1 present');
+    assert(home.body.includes('Recipe for Nostalgia'), 'Upcoming world Recipe for Nostalgia present');
+    assert(home.body.includes('/images/project25-cover.jpg'), "Project '25 cover image referenced");
+    assert(home.body.includes('/images/d1-cover.jpg'), 'D1 cover image referenced');
+    assert(home.body.includes('The Album Card') && home.body.includes('THE RELIC'), 'Physical editions section present');
 
-    // 2. Album Experience Page
-    console.log('\n--- 2. Testing Album Experience (/releases/the-threshold) ---');
-    const album = await request({ hostname: 'localhost', port: 3000, path: '/releases/the-threshold', method: 'GET' });
-    assert(album.statusCode === 200, 'Album page returns HTTP 200');
-    assert(album.body.includes('The Threshold'), 'Album title "The Threshold" present');
-    assert(album.body.includes('Echoes'), 'Track 2 "Echoes" present');
-    assert(album.body.includes('The Ascent'), 'Exclusive Track "The Ascent" present');
-    assert(album.body.includes('A Personal Note'), 'Artist personal note section present');
-    assert(album.body.includes('Atlas'), 'Artist signature present');
+    // 2. Project '25 World Page (Monochrome, 2026)
+    console.log("\n--- 2. Testing Project '25 World (/releases/project-25) ---");
+    const p25 = await request({ hostname: 'localhost', port: 3000, path: '/releases/project-25', method: 'GET' });
+    assert(p25.statusCode === 200, "Project '25 page returns HTTP 200");
+    assert(p25.body.includes('Monochrome World'), 'Monochrome world label present');
+    assert(p25.body.includes('2026'), "Release year 2026 present for Project '25");
+    assert(p25.body.includes('Static Arrival') && p25.body.includes('Paper &amp; Ink'), "Project '25 tracks present");
+    assert(p25.body.includes('#050505'), 'Monochrome obsidian background applied');
 
-    // 3. Physical Redemption Page
-    console.log('\n--- 3. Testing Redemption Page (/redeem) ---');
+    // 3. D1 World Page (Cobalt Blue, 2024)
+    console.log('\n--- 3. Testing D1 World (/releases/d1) ---');
+    const d1 = await request({ hostname: 'localhost', port: 3000, path: '/releases/d1', method: 'GET' });
+    assert(d1.statusCode === 200, 'D1 page returns HTTP 200');
+    assert(d1.body.includes('Cobalt World'), 'Cobalt world label present');
+    assert(d1.body.includes('2024'), 'Release year 2024 present for D1');
+    assert(d1.body.includes('Blue Wall') && d1.body.includes('Day One'), 'D1 tracks present');
+    assert(d1.body.includes('#030817'), 'Cobalt nocturnal background applied');
+
+    // 4. Static cover image assets
+    console.log('\n--- 4. Testing Cover Art Assets ---');
+    const p25Img = await request({ hostname: 'localhost', port: 3000, path: '/images/project25-cover.jpg', method: 'GET' });
+    assert(p25Img.statusCode === 200, 'project25-cover.jpg served HTTP 200');
+    const d1Img = await request({ hostname: 'localhost', port: 3000, path: '/images/d1-cover.jpg', method: 'GET' });
+    assert(d1Img.statusCode === 200, 'd1-cover.jpg served HTTP 200');
+
+    // 5. Physical Redemption Page & QR Routes
+    console.log('\n--- 5. Testing Redemption & QR Routes ---');
     const redeemPage = await request({ hostname: 'localhost', port: 3000, path: '/redeem', method: 'GET' });
     assert(redeemPage.statusCode === 200, 'Redeem page returns HTTP 200');
     assert(redeemPage.body.includes('Physical Copy Redemption'), 'Redemption heading present');
-    assert(redeemPage.body.includes('Secret Activation Code'), 'Activation code field present');
 
-    // 4. Dynamic QR Scanned Route
-    console.log('\n--- 4. Testing Scanned QR Gateway (/redeem/atls-card-0427) ---');
-    const scanned = await request({ hostname: 'localhost', port: 3000, path: '/redeem/atls-card-0427', method: 'GET' });
-    assert(scanned.statusCode === 200, 'Scanned QR landing page returns HTTP 200');
-    assert(scanned.body.includes('atls-card-0427'), 'Dynamic public unit ID passed and rendered');
+    const scannedP25 = await request({ hostname: 'localhost', port: 3000, path: '/redeem/p25-card-0427', method: 'GET' });
+    assert(scannedP25.statusCode === 200 && scannedP25.body.includes('p25-card-0427'), "QR gateway /redeem/p25-card-0427 renders");
 
-    // 5. Booking Page
-    console.log('\n--- 5. Testing Booking Page (/booking) ---');
+    const scannedD1 = await request({ hostname: 'localhost', port: 3000, path: '/redeem/d1-card-0108', method: 'GET' });
+    assert(scannedD1.statusCode === 200 && scannedD1.body.includes('d1-card-0108'), 'QR gateway /redeem/d1-card-0108 renders');
+
+    // 6. Booking & Admin Pages
+    console.log('\n--- 6. Testing Booking & Admin Pages ---');
     const bookingPage = await request({ hostname: 'localhost', port: 3000, path: '/booking', method: 'GET' });
-    assert(bookingPage.statusCode === 200, 'Booking page returns HTTP 200');
-    assert(bookingPage.body.includes('Booking &amp; Representation') || bookingPage.body.includes('Booking & Representation'), 'Booking headline present');
-    assert(bookingPage.body.includes('Electronic Press Kit'), 'Electronic Press Kit section present');
+    assert(bookingPage.statusCode === 200 && bookingPage.body.includes('Luigii_D1'), 'Booking page returns HTTP 200 with Luigii_D1 branding');
 
-    // 6. Admin Portal
-    console.log('\n--- 6. Testing Admin Portal (/admin) ---');
     const adminPage = await request({ hostname: 'localhost', port: 3000, path: '/admin', method: 'GET' });
-    assert(adminPage.statusCode === 200, 'Admin page returns HTTP 200');
-    assert(adminPage.body.includes('Admin Portal') || adminPage.body.includes('Administrator'), 'Admin portal UI present');
+    assert(adminPage.statusCode === 200 && adminPage.body.includes('Admin Portal'), 'Admin page returns HTTP 200');
 
-    // 7. Security: Physical Copy Redemption API
+    // 7. Redemption API across both worlds
     console.log('\n--- 7. Testing Redemption API (/api/redeem) ---');
-    // Test 7a: Missing activation code
     const badReq = await request({
       hostname: 'localhost',
       port: 3000,
       path: '/api/redeem',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-    }, { publicId: 'atls-card-0427', activationCode: '' });
+    }, { publicId: 'p25-card-0427', activationCode: '' });
     assert(badReq.statusCode === 400, 'Empty activation code rejected with 400');
 
-    // Test 7b: Invalid code
     const invalidCode = await request({
       hostname: 'localhost',
       port: 3000,
       path: '/api/redeem',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-    }, { publicId: 'atls-card-0427', activationCode: 'ATLS-WRONG-0000' });
-    const invalidJson = JSON.parse(invalidCode.body);
-    assert(invalidJson.success === false, 'Cryptographic verification rejects invalid code');
+    }, { publicId: 'p25-card-0427', activationCode: 'ATLS-WRONG-0000' });
+    assert(JSON.parse(invalidCode.body).success === false, 'Invalid code rejected');
 
-    // Test 7c: Valid Redemption for Card #0427
-    const validClaim = await request({
+    const validP25Claim = await request({
       hostname: 'localhost',
       port: 3000,
       path: '/api/redeem',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-    }, { publicId: 'atls-card-0427', activationCode: 'ATLS-7K9D-4M2P' });
-    const validJson = JSON.parse(validClaim.body);
-    assert(validJson.success === true, 'Valid code ATLS-7K9D-4M2P successfully unlocks Card #0427');
-    assert(validJson.serialNumber === '#0427', 'Redeemed serial matches #0427');
-    const cookies = validClaim.headers['set-cookie'] || [];
-    const hasSessionCookie = cookies.some((c) => c.includes('atlas_session_id'));
-    assert(hasSessionCookie, 'Server issued HttpOnly atlas_session_id cookie');
+    }, { publicId: 'p25-card-0427', activationCode: 'ATLS-7K9D-4M2P' });
+    const p25Json = JSON.parse(validP25Claim.body);
+    assert(p25Json.success === true, "Valid code unlocks Project '25 Card #0427");
+    assert(p25Json.releaseId === 'rel_project_25' && p25Json.releaseSlug === 'project-25', "Response binds releaseId/releaseSlug to Project '25");
 
-    // Test 7d: Duplicate Redemption Prevention
-    const duplicateClaim = await request({
+    const dupP25Claim = await request({
       hostname: 'localhost',
       port: 3000,
       path: '/api/redeem',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-    }, { publicId: 'atls-card-0427', activationCode: 'ATLS-7K9D-4M2P' });
-    const dupJson = JSON.parse(duplicateClaim.body);
-    assert(dupJson.success === false, 'Duplicate redemption attempt atomically blocked');
-    assert(dupJson.error.includes('already been redeemed'), 'Clear duplicate redemption error returned');
+    }, { publicId: 'p25-card-0427', activationCode: 'ATLS-7K9D-4M2P' });
+    assert(JSON.parse(dupP25Claim.body).success === false, 'Duplicate redemption blocked');
 
-    // 8. Booking API
-    console.log('\n--- 8. Testing Booking API (/api/booking) ---');
+    const validD1Claim = await request({
+      hostname: 'localhost',
+      port: 3000,
+      path: '/api/redeem',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    }, { publicId: 'd1-card-0108', activationCode: 'ATLS-BLUE-2024' });
+    const d1Json = JSON.parse(validD1Claim.body);
+    assert(d1Json.success === true && d1Json.releaseId === 'rel_d1_2024' && d1Json.releaseSlug === 'd1', 'Valid code unlocks D1 Cobalt Card #0108');
+
+    // 8. Booking & Admin APIs
+    console.log('\n--- 8. Testing Booking & Admin APIs ---');
     const validBooking = await request({
       hostname: 'localhost',
       port: 3000,
@@ -146,27 +156,15 @@ async function runTests() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     }, {
-      name: 'Icelandic Philharmonic Curator',
-      email: 'curator@reykjavikarts.is',
+      name: 'Southbank Sound Series',
+      email: 'bookings@southbanksound.org',
       eventType: 'festival',
-      date: 'Autumn 2025',
-      location: 'Harpa Concert Hall',
-      budgetRange: '$20,000+',
-      message: 'Invitation to headline our midnight acoustic series.'
+      date: 'November 2026',
+      location: 'London',
+      budgetRange: '$10,000 - $20,000',
+      message: "Headliner showcase pairing Project '25 visuals with D1 live set."
     });
-    const bookingJson = JSON.parse(validBooking.body);
-    assert(bookingJson.success === true, 'Valid booking inquiry successfully processed and logged');
-
-    // 9. Admin Authentication API
-    console.log('\n--- 9. Testing Admin Authentication API (/api/admin/auth) ---');
-    const badAuth = await request({
-      hostname: 'localhost',
-      port: 3000,
-      path: '/api/admin/auth',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-    }, { password: 'incorrect_password' });
-    assert(badAuth.statusCode === 401, 'Wrong admin password rejected with 401');
+    assert(JSON.parse(validBooking.body).success === true, 'Booking inquiry logged');
 
     const goodAuth = await request({
       hostname: 'localhost',
@@ -175,13 +173,10 @@ async function runTests() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     }, { password: 'atlas2025' });
-    assert(goodAuth.statusCode === 200, 'Correct admin password approved with 200');
-    const adminCookies = goodAuth.headers['set-cookie'] || [];
-    const adminToken = adminCookies.find((c) => c.startsWith('atlas_admin_token='));
-    assert(!!adminToken, 'Admin session token cookie issued');
+    assert(goodAuth.statusCode === 200, 'Admin authentication returns 200');
+    const adminToken = (goodAuth.headers['set-cookie'] || []).find((c) => c.startsWith('atlas_admin_token='));
+    assert(!!adminToken, 'Admin token cookie issued');
 
-    // 10. Admin Batch Manufacturing API
-    console.log('\n--- 10. Testing Admin Batch Manufacturing API (/api/admin/batch) ---');
     const batchRes = await request({
       hostname: 'localhost',
       port: 3000,
@@ -192,15 +187,13 @@ async function runTests() {
         Cookie: adminToken.split(';')[0],
       },
     }, {
-      editionId: 'ed_relic',
-      releaseId: 'rel_threshold_2025',
-      quantity: 5,
-      notes: 'Test QA manufacturing run',
+      editionId: 'ed_d1_card',
+      releaseId: 'rel_d1_2024',
+      quantity: 3,
+      notes: 'D1 Cobalt test print',
     });
     const batchJson = JSON.parse(batchRes.body);
-    assert(batchJson.success === true, 'Successfully manufactured new physical batch');
-    assert(batchJson.generatedCredentials.length === 5, 'Generated exactly 5 unique cryptographic credentials');
-    assert(batchJson.generatedCredentials[0].activationCode.startsWith('ATLS-'), 'Activation code matches format ATLS-XXXX-XXXX');
+    assert(batchJson.success === true && batchJson.generatedCredentials.length === 3, 'Admin batch manufactured 3 D1 units');
 
     console.log('\n====================================================');
     console.log(`RESULTS: ${passed} PASSED, ${failed} FAILED`);

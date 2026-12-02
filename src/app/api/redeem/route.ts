@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
     // Successful claim: set secure HttpOnly cookie
     const response = NextResponse.json({
       success: true,
+      releaseId: result.releaseId,
       releaseSlug: result.releaseSlug,
       releaseTitle: result.releaseTitle,
       serialNumber: result.serialNumber,

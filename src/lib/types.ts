@@ -18,6 +18,35 @@ export interface ArtistProfile {
   };
 }
 
+export interface ReleaseTheme {
+  id: 'monochrome' | 'cobalt' | 'nostalgia';
+  modeLabel: string;
+  bg: string;
+  surface: string;
+  surfaceElevated: string;
+  border: string;
+  borderStrong: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  accent: string;
+  accentHover: string;
+  accentText: string;
+  glowRgba: string;
+  secondaryGlowRgba: string;
+  headingStyle: 'geometric' | 'editorial';
+}
+
+export interface TeaserRelease {
+  id: string;
+  slug: string;
+  title: string;
+  statusLabel: string;
+  description: string;
+  yearLabel: string;
+  accentColor: string;
+}
+
 export interface TrackCredit {
   role: string;
   name: string;
@@ -79,6 +108,7 @@ export interface Release {
   personalNote: string;
   coverImageUrl: string;
   heroBannerUrl: string;
+  theme: ReleaseTheme;
   tracks: Track[];
   credits: TrackCredit[];
   content: AlbumContentItem[];
@@ -87,7 +117,7 @@ export interface Release {
 
 export interface PhysicalUnit {
   id: string;
-  publicId: string; // e.g. "atls-card-0427"
+  publicId: string; // e.g. "p25-card-0427"
   serialNumber: string; // e.g. "#0427"
   editionId: string;
   releaseId: string;

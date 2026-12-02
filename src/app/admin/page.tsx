@@ -3,23 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  ShieldCheck,
-  Lock,
-  Boxes,
-  QrCode,
   Download,
-  Plus,
   RefreshCw,
   Search,
   CheckCircle2,
-  Clock,
-  Layers,
-  ArrowRight,
   Printer,
-  FileSpreadsheet,
-  AlertCircle,
   LogOut,
-  Mail
 } from 'lucide-react';
 import { AtlasLogo } from '@/components/AtlasLogo';
 import QRCode from 'qrcode';
@@ -37,6 +26,7 @@ interface PhysicalUnitData {
   publicId: string;
   serialNumber: string;
   editionId: string;
+  releaseId: string;
   status: 'unredeemed' | 'redeemed' | 'revoked';
   createdAt: string;
   redeemedAt?: string;
@@ -45,10 +35,19 @@ interface PhysicalUnitData {
 interface BatchData {
   id: string;
   editionId: string;
+  releaseId: string;
   batchCode: string;
   quantity: number;
   createdAt: string;
   notes: string;
+}
+
+interface ReleaseSummary {
+  id: string;
+  slug: string;
+  title: string;
+  releaseYear: number;
+  editions: Array<{ id: string; name: string; productType: string }>;
 }
 
 export default function AdminDashboardPage() {
@@ -57,15 +56,15 @@ export default function AdminDashboardPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Dashboard Data
-  const [activeTab, setActiveTab] = useState<'overview' | 'batches' | 'units' | 'qr_sheets' | 'bookings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'batches' | 'units' | 'qr_sheets'>('overview');
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [units, setUnits] = useState<PhysicalUnitData[]>([]);
   const [batches, setBatches] = useState<BatchData[]>([]);
+  const [releases, setReleases] = useState<ReleaseSummary[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Batch Generation Form
-  const [selectedEdition, setSelectedEdition] = useState('ed_card');
+  const [selectedReleaseId, setSelectedReleaseId] = useState('rel_project_25');
+  const [selectedEdition, setSelectedEdition] = useState('ed_p25_card');
   const [batchQuantity, setBatchQuantity] = useState('25');
   const [batchNotes, setBatchNotes] = useState('');
   const [generatedBatchResult, setGeneratedBatchResult] = useState<{
@@ -73,10 +72,8 @@ export default function AdminDashboardPage() {
     credentials: Array<{ serial: string; publicId: string; activationCode: string }>;
   } | null>(null);
 
-  // QR Code preview cache
   const [qrImages, setQrImages] = useState<Record<string, string>>({});
 
-  // Check login on load
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -89,6 +86,9 @@ export default function AdminDashboardPage() {
         setStats(data.stats);
         setUnits(data.units);
         setBatches(data.batches);
+        if (data.releases && data.releases.length > 0) {
+          setReleases(data.releases);
+        }
         setIsAuthenticated(true);
         generateQRCodesForUnits(data.units.slice(0, 12));
       } else {
@@ -96,6 +96,14 @@ export default function AdminDashboardPage() {
       }
     } catch {
       setIsAuthenticated(false);
+    }
+  };
+
+  const handleReleaseChange = (releaseId: string) => {
+    setSelectedReleaseId(releaseId);
+    const rel = releases.find((r) => r.id === releaseId);
+    if (rel && rel.editions.length > 0) {
+      setSelectedEdition(rel.editions[0].id);
     }
   };
 
@@ -142,7 +150,7 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           editionId: selectedEdition,
-          releaseId: 'rel_threshold_2025',
+          releaseId: selectedReleaseId,
           quantity: parseInt(batchQuantity, 10),
           notes: batchNotes,
         }),
@@ -155,11 +163,7 @@ export default function AdminDashboardPage() {
           credentials: data.generatedCredentials,
         });
         fetchDashboardData();
-      } else {
-        alert(data.error || 'Failed to create batch');
       }
-    } catch {
-      alert('Error creating batch');
     } finally {
       setLoading(false);
     }
@@ -167,7 +171,7 @@ export default function AdminDashboardPage() {
 
   const generateQRCodesForUnits = async (unitsList: PhysicalUnitData[]) => {
     const urls: Record<string, string> = {};
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://theatlas-music.com';
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://luigiid1.com';
 
     for (const u of unitsList) {
       try {
@@ -175,13 +179,13 @@ export default function AdminDashboardPage() {
           margin: 1,
           width: 140,
           color: {
-            dark: '#070707',
+            dark: '#08080a',
             light: '#ffffff',
           },
         });
         urls[u.publicId] = qrUrl;
       } catch {
-        // Skip QR error
+        // skip QR error
       }
     }
     setQrImages(urls);
@@ -189,7 +193,7 @@ export default function AdminDashboardPage() {
 
   const downloadCSV = () => {
     if (!generatedBatchResult) return;
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://theatlas-music.com';
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://luigiid1.com';
 
     let csv = 'Serial Number,Public ID,Concealed Activation Secret,QR Destination URL\n';
     generatedBatchResult.credentials.forEach((c) => {
@@ -206,28 +210,33 @@ export default function AdminDashboardPage() {
     document.body.removeChild(link);
   };
 
+  const currentReleaseObj = releases.find((r) => r.id === selectedReleaseId);
+  const availableEditions = currentReleaseObj?.editions || [
+    { id: 'ed_p25_card', name: "Project '25 Album Card", productType: 'album_card' },
+    { id: 'ed_p25_relic', name: "THE RELIC — '25 Edition", productType: 'the_relic' },
+  ];
+
   const filteredUnits = units.filter(
     (u) =>
       u.serialNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.publicId.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // 1. LOGIN SCREEN
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#070707] text-[#f5f0e8] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-[#0e0e11] border border-[#2b251e] rounded-3xl p-8 space-y-6 shadow-2xl">
+      <div className="min-h-screen bg-[#08080a] text-[#f4f4f5] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-[#0d0d10] border border-[#24242b] rounded-3xl p-8 space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
             <AtlasLogo size="sm" className="justify-center mb-2" />
-            <h2 className="text-2xl font-serif text-[#f5f0e8]">Admin Portal</h2>
-            <p className="text-xs text-[#8a8376] font-light">
-              Protected release management & manufacturing infrastructure
+            <h2 className="text-2xl font-display text-white">Admin Portal</h2>
+            <p className="text-xs text-[#8a8a93] font-light">
+              Release management &amp; physical manufacturing infrastructure
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-mono uppercase tracking-wider text-[#9c9588]">
+              <label className="text-xs font-mono uppercase tracking-wider text-[#a1a1aa]">
                 Administrator Password
               </label>
               <input
@@ -236,7 +245,7 @@ export default function AdminDashboardPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full px-4 py-3 bg-[#141416] border border-[#26211a] rounded-xl text-sm font-mono text-[#f5f0e8] focus:outline-none focus:border-[#c8a97e]"
+                className="w-full px-4 py-3 bg-[#141418] border border-[#27272e] rounded-xl text-sm font-mono text-white focus:outline-none focus:border-white"
               />
             </div>
 
@@ -249,20 +258,17 @@ export default function AdminDashboardPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl text-xs font-mono tracking-widest uppercase text-[#0a0a0a] bg-[#c8a97e] hover:bg-[#dfc299] font-medium transition-colors cursor-pointer"
+              className="w-full py-3 rounded-xl text-xs font-mono tracking-widest uppercase text-[#08080a] bg-white hover:bg-[#e4e4e7] font-medium transition-colors cursor-pointer"
             >
               {loading ? 'Authenticating...' : 'Sign In to Portal'}
             </button>
           </form>
 
-          {/* Demo helper */}
           <div className="pt-2 text-center">
             <button
               type="button"
-              onClick={() => {
-                setPassword('atlas2025');
-              }}
-              className="text-[11px] font-mono text-[#736c61] hover:text-[#c8a97e] transition-colors cursor-pointer"
+              onClick={() => setPassword('atlas2025')}
+              className="text-[11px] font-mono text-[#71717a] hover:text-white transition-colors cursor-pointer"
             >
               (Demo Autofill: atlas2025)
             </button>
@@ -272,15 +278,13 @@ export default function AdminDashboardPage() {
     );
   }
 
-  // 2. AUTHENTICATED DASHBOARD
   return (
-    <div className="min-h-screen bg-[#070707] text-[#f5f0e8] flex flex-col">
-      {/* Admin Header */}
-      <header className="border-b border-[#1c1915] bg-[#0c0c0e]/95 backdrop-blur-md sticky top-0 z-40">
+    <div className="min-h-screen bg-[#08080a] text-[#f4f4f5] flex flex-col">
+      <header className="border-b border-[#1c1c22] bg-[#0b0b0e]/95 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <AtlasLogo size="sm" />
-            <span className="text-[10px] font-mono uppercase bg-[#c8a97e]/15 text-[#c8a97e] px-2 py-0.5 rounded border border-[#c8a97e]/30">
+            <span className="text-[10px] font-mono uppercase bg-white/10 text-white px-2 py-0.5 rounded border border-white/20">
               Operations Center
             </span>
           </div>
@@ -288,13 +292,13 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="text-xs font-mono text-[#8a8376] hover:text-[#f5f0e8] transition-colors"
+              className="text-xs font-mono text-[#8a8a93] hover:text-white transition-colors"
             >
               View Public Site →
             </Link>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 text-xs font-mono text-red-400/80 hover:text-red-400 p-2"
+              className="flex items-center gap-1.5 text-xs font-mono text-red-400/80 hover:text-red-400 p-2 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Logout</span>
@@ -303,84 +307,75 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      {/* Main Admin Area */}
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
-        
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-6 border-b border-[#1c1915] pb-3 text-xs font-mono uppercase tracking-widest overflow-x-auto">
+        <div className="flex items-center gap-6 border-b border-[#1c1c22] pb-3 text-xs font-mono uppercase tracking-widest overflow-x-auto">
           {(['overview', 'batches', 'units', 'qr_sheets'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`pb-2 relative cursor-pointer whitespace-nowrap ${
-                activeTab === tab ? 'text-[#c8a97e] font-semibold' : 'text-[#7e7769] hover:text-[#d8d2c6]'
+                activeTab === tab ? 'text-white font-semibold' : 'text-[#71717a] hover:text-[#d4d4d8]'
               }`}
             >
               {tab === 'overview' && 'Dashboard Overview'}
               {tab === 'batches' && 'Manufacturing & Batches'}
               {tab === 'units' && 'Physical Unit Registry'}
               {tab === 'qr_sheets' && 'Printable QR Labels'}
-              {activeTab === tab && (
-                <span className="absolute -bottom-3 left-0 right-0 h-0.5 bg-[#c8a97e]" />
-              )}
+              {activeTab === tab && <span className="absolute -bottom-3 left-0 right-0 h-0.5 bg-white" />}
             </button>
           ))}
         </div>
 
-        {/* 1. OVERVIEW TAB */}
         {activeTab === 'overview' && stats && (
           <div className="space-y-8">
-            {/* Top Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-6 rounded-2xl bg-[#0e0e11] border border-[#221e18] space-y-2">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8376]">
-                  Manufactured Units
+              <div className="p-6 rounded-2xl bg-[#0d0d10] border border-[#222229] space-y-2">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8a93]">
+                  Released Worlds
                 </span>
-                <p className="text-3xl font-serif text-[#f5f0e8]">{stats.totalManufactured}</p>
-                <span className="text-[10px] font-mono text-[#c8a97e]">Physical inventory</span>
+                <p className="text-3xl font-display text-white">{stats.totalReleases}</p>
+                <span className="text-[10px] font-mono text-[#a1a1aa]">Project &apos;25 · D1</span>
               </div>
 
-              <div className="p-6 rounded-2xl bg-[#0e0e11] border border-[#221e18] space-y-2">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8376]">
+              <div className="p-6 rounded-2xl bg-[#0d0d10] border border-[#222229] space-y-2">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8a93]">
+                  Manufactured Units
+                </span>
+                <p className="text-3xl font-display text-white">{stats.totalManufactured}</p>
+                <span className="text-[10px] font-mono text-[#a1a1aa]">Physical stock</span>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0d0d10] border border-[#222229] space-y-2">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8a93]">
                   Activated Units
                 </span>
-                <p className="text-3xl font-serif text-emerald-400">{stats.totalRedeemed}</p>
+                <p className="text-3xl font-display text-emerald-400">{stats.totalRedeemed}</p>
                 <span className="text-[10px] font-mono text-emerald-400/80">Claimed by fans</span>
               </div>
 
-              <div className="p-6 rounded-2xl bg-[#0e0e11] border border-[#221e18] space-y-2">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8376]">
-                  Unredeemed Stock
-                </span>
-                <p className="text-3xl font-serif text-[#dfc299]">{stats.totalUnredeemed}</p>
-                <span className="text-[10px] font-mono text-[#8a8376]">Awaiting scratch claim</span>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-[#0e0e11] border border-[#221e18] space-y-2">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8376]">
+              <div className="p-6 rounded-2xl bg-[#0d0d10] border border-[#222229] space-y-2">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-[#8a8a93]">
                   Activation Rate
                 </span>
-                <p className="text-3xl font-serif text-[#f5f0e8]">{stats.redemptionRate}%</p>
-                <span className="text-[10px] font-mono text-[#c8a97e]">Conversion velocity</span>
+                <p className="text-3xl font-display text-white">{stats.redemptionRate}%</p>
+                <span className="text-[10px] font-mono text-[#a1a1aa]">Conversion rate</span>
               </div>
             </div>
 
-            {/* Quick Actions & Recent Redemptions */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* Recent Redemptions List */}
-              <div className="lg:col-span-8 p-6 rounded-3xl bg-[#0d0c0e] border border-[#221e18] space-y-4">
+              <div className="lg:col-span-8 p-6 rounded-3xl bg-[#0d0d10] border border-[#222229] space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-serif text-[#f5f0e8]">Recent Physical Redemptions</h3>
+                  <h3 className="text-base font-display text-white">Recent Physical Redemptions</h3>
                   <button
                     onClick={fetchDashboardData}
-                    className="p-1.5 hover:text-[#c8a97e] text-[#736c61] transition-colors"
+                    className="p-1.5 hover:text-white text-[#71717a] transition-colors cursor-pointer"
                     title="Refresh data"
                   >
                     <RefreshCw className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="divide-y divide-[#1e1a15] text-xs font-mono">
+                <div className="divide-y divide-[#1c1c22] text-xs font-mono">
                   {units
                     .filter((u) => u.status === 'redeemed')
                     .slice(0, 6)
@@ -389,35 +384,29 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center gap-3">
                           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                           <div>
-                            <span className="text-[#f5f0e8] font-bold">{unit.serialNumber}</span>
-                            <span className="text-[#736c61] ml-2">({unit.publicId})</span>
+                            <span className="text-white font-bold">{unit.serialNumber}</span>
+                            <span className="text-[#71717a] ml-2">({unit.publicId})</span>
                           </div>
                         </div>
-                        <span className="text-[#8a8376]">
-                          {unit.redeemedAt
-                            ? new Date(unit.redeemedAt).toLocaleDateString()
-                            : 'Just now'}
+                        <span className="text-[#8a8a93]">
+                          {unit.redeemedAt ? new Date(unit.redeemedAt).toLocaleDateString() : 'Just now'}
                         </span>
                       </div>
                     ))}
-                  {units.filter((u) => u.status === 'redeemed').length === 0 && (
-                    <p className="py-4 text-[#736c61] text-center">No redemptions recorded yet.</p>
-                  )}
                 </div>
               </div>
 
-              {/* Quick Batch Creator Callout */}
-              <div className="lg:col-span-4 p-6 rounded-3xl bg-[#111013] border border-[#2e261c] space-y-4">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#c8a97e]">
-                  Quick Production
+              <div className="lg:col-span-4 p-6 rounded-3xl bg-[#0d0d10] border border-[#24242b] space-y-4">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#a1a1aa]">
+                  Production
                 </span>
-                <h4 className="text-lg font-serif text-[#f5f0e8]">Manufacturing Runs</h4>
-                <p className="text-xs text-[#8a8376] font-light leading-relaxed">
-                  Generate batches of unique serial numbers and independent activation credentials with printable QR codes.
+                <h4 className="text-lg font-display text-white">Manufacturing Runs</h4>
+                <p className="text-xs text-[#8a8a93] font-light leading-relaxed">
+                  Mint new batches of serialized QR codes &amp; activation hashes for either Project &apos;25 or D1.
                 </p>
                 <button
                   onClick={() => setActiveTab('batches')}
-                  className="w-full py-2.5 rounded-xl text-xs font-mono uppercase tracking-wider bg-[#c8a97e] text-[#0a0a0a] font-medium hover:bg-[#dfc299] transition-colors"
+                  className="w-full py-2.5 rounded-xl text-xs font-mono uppercase tracking-wider bg-white text-[#08080a] font-medium hover:bg-[#e4e4e7] transition-colors cursor-pointer"
                 >
                   Create Production Batch →
                 </button>
@@ -426,116 +415,136 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 2. MANUFACTURING & BATCHES TAB */}
         {activeTab === 'batches' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            {/* Batch Form (Left) */}
-            <div className="lg:col-span-5 p-6 rounded-3xl bg-[#0d0c0e] border border-[#241f19] space-y-6">
+            <div className="lg:col-span-5 p-6 rounded-3xl bg-[#0d0d10] border border-[#222229] space-y-6">
               <div className="space-y-1">
-                <h3 className="text-xl font-serif text-[#f5f0e8]">Create Production Batch</h3>
-                <p className="text-xs text-[#8a8376] font-light">
-                  Generate serialized physical copies with independent cryptographic activation hashes.
+                <h3 className="text-xl font-display text-white">Create Production Batch</h3>
+                <p className="text-xs text-[#8a8a93] font-light">
+                  Generate physical units bound to a specific album world.
                 </p>
               </div>
 
               <form onSubmit={handleCreateBatch} className="space-y-4 text-xs font-mono">
                 <div className="space-y-1.5">
-                  <label className="text-[#9c9588] uppercase">Edition / Product Type</label>
+                  <label className="text-[#a1a1aa] uppercase">Album World</label>
                   <select
-                    value={selectedEdition}
-                    onChange={(e) => setSelectedEdition(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-[#141416] border border-[#2b251e] rounded-xl text-[#f5f0e8] focus:outline-none focus:border-[#c8a97e]"
+                    value={selectedReleaseId}
+                    onChange={(e) => handleReleaseChange(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-[#141418] border border-[#27272e] rounded-xl text-white focus:outline-none focus:border-white"
                   >
-                    <option value="ed_card">The Album Card (Gateway)</option>
-                    <option value="ed_relic">THE RELIC (USB-C Flagship)</option>
-                    <option value="ed_cd">Deluxe CD Edition</option>
+                    {releases.length > 0 ? (
+                      releases.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} ({r.releaseYear})
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="rel_project_25">Project &apos;25 (2026)</option>
+                        <option value="rel_d1_2024">D1 (2024)</option>
+                      </>
+                    )}
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[#9c9588] uppercase">Quantity of Units</label>
+                  <label className="text-[#a1a1aa] uppercase">Edition / Product Type</label>
+                  <select
+                    value={selectedEdition}
+                    onChange={(e) => setSelectedEdition(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-[#141418] border border-[#27272e] rounded-xl text-white focus:outline-none focus:border-white"
+                  >
+                    {availableEditions.map((ed) => (
+                      <option key={ed.id} value={ed.id}>
+                        {ed.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[#a1a1aa] uppercase">Quantity of Units</label>
                   <input
                     type="number"
                     min="1"
                     max="500"
                     value={batchQuantity}
                     onChange={(e) => setBatchQuantity(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-[#141416] border border-[#2b251e] rounded-xl text-[#f5f0e8] focus:outline-none focus:border-[#c8a97e]"
+                    className="w-full px-4 py-2.5 bg-[#141418] border border-[#27272e] rounded-xl text-white focus:outline-none focus:border-white"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[#9c9588] uppercase">Manufacturing Notes</label>
+                  <label className="text-[#a1a1aa] uppercase">Manufacturing Notes</label>
                   <input
                     type="text"
                     value={batchNotes}
                     onChange={(e) => setBatchNotes(e.target.value)}
-                    placeholder="e.g. Zurich Optical Lab run #2"
-                    className="w-full px-4 py-2.5 bg-[#141416] border border-[#2b251e] rounded-xl text-[#f5f0e8] focus:outline-none focus:border-[#c8a97e]"
+                    placeholder="e.g. Monochrome batch #2"
+                    className="w-full px-4 py-2.5 bg-[#141418] border border-[#27272e] rounded-xl text-white focus:outline-none focus:border-white"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 rounded-xl uppercase tracking-widest text-[#0a0a0a] bg-[#c8a97e] hover:bg-[#dfc299] font-medium transition-colors"
+                  className="w-full py-3 rounded-xl uppercase tracking-widest text-[#08080a] bg-white hover:bg-[#e4e4e7] font-medium transition-colors cursor-pointer"
                 >
                   {loading ? 'Generating...' : 'Manufacture Batch & Keys'}
                 </button>
               </form>
             </div>
 
-            {/* Generated Batch Result & CSV Export (Right) */}
             <div className="lg:col-span-7 space-y-6">
               {generatedBatchResult ? (
-                <div className="p-6 rounded-3xl bg-[#0e0e11] border border-[#3d3222] space-y-4">
+                <div className="p-6 rounded-3xl bg-[#0d0d10] border border-[#32323b] space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#c8a97e]">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#a1a1aa]">
                         Batch Ready
                       </span>
-                      <h4 className="text-lg font-serif text-[#f5f0e8]">
+                      <h4 className="text-lg font-display text-white">
                         {generatedBatchResult.batchCode}
                       </h4>
                     </div>
 
                     <button
                       onClick={downloadCSV}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#c8a97e] text-[#0a0a0a] rounded-xl text-xs font-mono uppercase tracking-wider font-medium hover:bg-[#dfc299] transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-white text-[#08080a] rounded-xl text-xs font-mono uppercase tracking-wider font-medium hover:bg-[#e4e4e7] transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download CSV</span>
                     </button>
                   </div>
 
-                  <p className="text-xs text-[#9c9588] font-light">
-                    ⚠️ Activation secrets are displayed below and in the downloaded CSV. Following direct-to-fan security standards, only cryptographic hashes are stored in the database.
+                  <p className="text-xs text-[#8a8a93] font-light">
+                    Activation codes are shown once for print production. Only HMAC-SHA256 hashes remain stored server-side.
                   </p>
 
-                  <div className="max-h-64 overflow-y-auto divide-y divide-[#1f1b16] border border-[#262119] rounded-xl bg-[#080809] p-3 text-xs font-mono">
+                  <div className="max-h-64 overflow-y-auto divide-y divide-[#1c1c22] border border-[#24242b] rounded-xl bg-[#08080a] p-3 text-xs font-mono">
                     {generatedBatchResult.credentials.map((c, i) => (
                       <div key={i} className="py-2 flex items-center justify-between">
-                        <span className="text-[#f5f0e8] font-bold">{c.serial}</span>
-                        <span className="text-[#c8a97e]">{c.activationCode}</span>
-                        <span className="text-[#686255] text-[10px]">{c.publicId}</span>
+                        <span className="text-white font-bold">{c.serial}</span>
+                        <span className="text-[#d4d4d8]">{c.activationCode}</span>
+                        <span className="text-[#71717a] text-[10px]">{c.publicId}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="p-6 rounded-3xl bg-[#0d0c0e] border border-[#1e1b16] space-y-4">
-                  <h4 className="text-sm font-serif text-[#f5f0e8]">Existing Production Batches</h4>
-                  <div className="divide-y divide-[#1f1a14] text-xs font-mono">
+                <div className="p-6 rounded-3xl bg-[#0d0d10] border border-[#1e1e24] space-y-4">
+                  <h4 className="text-sm font-display text-white">Existing Production Batches</h4>
+                  <div className="divide-y divide-[#1c1c22] text-xs font-mono">
                     {batches.map((b) => (
                       <div key={b.id} className="py-3 flex items-center justify-between">
                         <div>
-                          <p className="text-[#f5f0e8] font-bold">{b.batchCode}</p>
-                          <p className="text-[10px] text-[#787163]">{b.notes || 'Standard manufacturing run'}</p>
+                          <p className="text-white font-bold">{b.batchCode}</p>
+                          <p className="text-[10px] text-[#71717a]">{b.notes || 'Standard manufacturing run'}</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[#c8a97e]">{b.quantity} Units</p>
-                          <p className="text-[10px] text-[#787163]">{new Date(b.createdAt).toLocaleDateString()}</p>
+                          <p className="text-[#d4d4d8]">{b.quantity} Units</p>
+                          <p className="text-[10px] text-[#71717a]">{new Date(b.createdAt).toLocaleDateString()}</p>
                         </div>
                       </div>
                     ))}
@@ -543,11 +552,9 @@ export default function AdminDashboardPage() {
                 </div>
               )}
             </div>
-
           </div>
         )}
 
-        {/* 3. PHYSICAL UNIT REGISTRY TAB */}
         {activeTab === 'units' && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -557,19 +564,19 @@ export default function AdminDashboardPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search serial or public ID..."
-                  className="w-full px-4 py-2 pl-9 bg-[#121113] border border-[#241f19] rounded-xl text-xs font-mono text-[#f5f0e8] focus:outline-none focus:border-[#c8a97e]"
+                  className="w-full px-4 py-2 pl-9 bg-[#121216] border border-[#24242b] rounded-xl text-xs font-mono text-white focus:outline-none focus:border-white"
                 />
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6b6456]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#71717a]" />
               </div>
 
-              <span className="text-xs font-mono text-[#787163]">
+              <span className="text-xs font-mono text-[#71717a]">
                 Showing {filteredUnits.length} of {units.length} total units
               </span>
             </div>
 
-            <div className="overflow-x-auto border border-[#221e18] rounded-2xl bg-[#0c0c0e]">
+            <div className="overflow-x-auto border border-[#222229] rounded-2xl bg-[#0d0d10]">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-[#141416] text-[#787163] uppercase border-b border-[#221e18]">
+                <thead className="bg-[#141418] text-[#71717a] uppercase border-b border-[#222229]">
                   <tr>
                     <th className="px-6 py-3">Serial</th>
                     <th className="px-6 py-3">Public QR ID</th>
@@ -579,13 +586,13 @@ export default function AdminDashboardPage() {
                     <th className="px-6 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1a1714]">
+                <tbody className="divide-y divide-[#1a1a20]">
                   {filteredUnits.map((unit) => (
                     <tr key={unit.id} className="hover:bg-white/[0.02]">
-                      <td className="px-6 py-3.5 text-[#f5f0e8] font-bold">{unit.serialNumber}</td>
-                      <td className="px-6 py-3.5 text-[#dfc299]">{unit.publicId}</td>
-                      <td className="px-6 py-3.5 text-[#9c9588] capitalize">
-                        {unit.editionId.replace('ed_', '')}
+                      <td className="px-6 py-3.5 text-white font-bold">{unit.serialNumber}</td>
+                      <td className="px-6 py-3.5 text-[#d4d4d8]">{unit.publicId}</td>
+                      <td className="px-6 py-3.5 text-[#9ca3af]">
+                        {unit.editionId.replace('ed_', '').toUpperCase()}
                       </td>
                       <td className="px-6 py-3.5">
                         {unit.status === 'redeemed' ? (
@@ -593,19 +600,19 @@ export default function AdminDashboardPage() {
                             Redeemed
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-[#c8a97e]/10 text-[#c8a97e] border border-[#c8a97e]/30">
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-white/10 text-white border border-white/25">
                             Unredeemed
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-3.5 text-[#736c61]">
+                      <td className="px-6 py-3.5 text-[#71717a]">
                         {new Date(unit.createdAt).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-3.5 text-right">
                         <Link
                           href={`/redeem/${unit.publicId}`}
                           target="_blank"
-                          className="text-[#c8a97e] hover:underline"
+                          className="text-white hover:underline"
                         >
                           Test QR →
                         </Link>
@@ -618,27 +625,25 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 4. PRINTABLE QR LABELS SHEET TAB */}
         {activeTab === 'qr_sheets' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between bg-[#121113] p-4 rounded-2xl border border-[#241f19]">
+            <div className="flex items-center justify-between bg-[#121216] p-4 rounded-2xl border border-[#24242b]">
               <div>
-                <h4 className="text-sm font-serif text-[#f5f0e8]">Physical Print Sheet</h4>
-                <p className="text-xs text-[#8a8376] font-light">
-                  Printable labels featuring high-contrast QR codes and serial badges for album packaging.
+                <h4 className="text-sm font-display text-white">Physical Print Sheet</h4>
+                <p className="text-xs text-[#8a8a93] font-light">
+                  Printable high-contrast QR labels with serial numbers for album packaging.
                 </p>
               </div>
 
               <button
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#f5f0e8] text-[#0a0a0a] rounded-xl text-xs font-mono uppercase tracking-wider font-medium hover:bg-[#c8a97e] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white text-[#08080a] rounded-xl text-xs font-mono uppercase tracking-wider font-medium hover:bg-[#e4e4e7] transition-colors cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Labels</span>
               </button>
             </div>
 
-            {/* Grid of Printable Labels */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 print:grid-cols-3 print:gap-2">
               {units.slice(0, 8).map((unit) => (
                 <div
@@ -646,7 +651,7 @@ export default function AdminDashboardPage() {
                   className="p-5 rounded-2xl bg-white text-black border border-neutral-300 flex flex-col items-center justify-between text-center space-y-3 print:border-black print:rounded-none"
                 >
                   <div className="w-full flex items-center justify-between text-[10px] font-mono font-bold tracking-widest border-b border-neutral-200 pb-1">
-                    <span>THE ATLAS</span>
+                    <span>LUIGII_D1</span>
                     <span>{unit.serialNumber}</span>
                   </div>
 
@@ -664,7 +669,7 @@ export default function AdminDashboardPage() {
 
                   <div className="w-full text-center space-y-0.5">
                     <p className="text-[10px] font-mono uppercase tracking-wider font-semibold">
-                      Scan to Enter Album
+                      Scan to Enter World
                     </p>
                     <p className="text-[8px] font-mono text-neutral-500 truncate max-w-[140px] mx-auto">
                       {unit.publicId}
@@ -675,7 +680,6 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         )}
-
       </main>
     </div>
   );

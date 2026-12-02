@@ -2,25 +2,25 @@
 
 @layer base {
   :root {
-    --background: #070707;
-    --foreground: #f5f0e8;
-    --card: #0e0e10;
-    --card-foreground: #f5f0e8;
-    --popover: #0e0e10;
-    --popover-foreground: #f5f0e8;
-    --primary: #c8a97e;
-    --primary-foreground: #0a0a0a;
-    --secondary: #161517;
-    --secondary-foreground: #d8d2c6;
-    --muted: #1c1a1e;
-    --muted-foreground: #8e877a;
-    --accent: #c8a97e;
-    --accent-foreground: #0a0a0a;
+    --background: #08080a;
+    --foreground: #f4f4f5;
+    --card: #101013;
+    --card-foreground: #f4f4f5;
+    --popover: #101013;
+    --popover-foreground: #f4f4f5;
+    --primary: #fafafa;
+    --primary-foreground: #08080a;
+    --secondary: #18181b;
+    --secondary-foreground: #d4d4d8;
+    --muted: #18181b;
+    --muted-foreground: #8a8a93;
+    --accent: #fafafa;
+    --accent-foreground: #08080a;
     --destructive: #7f1d1d;
     --destructive-foreground: #fef2f2;
-    --border: #24201b;
-    --input: #1a1815;
-    --ring: #c8a97e;
+    --border: #232329;
+    --input: #141418;
+    --ring: #fafafa;
   }
 
   body {
@@ -33,25 +33,29 @@
     font-family: var(--font-serif), Georgia, serif;
   }
 
+  .font-display {
+    font-family: var(--font-display), var(--font-sans), sans-serif;
+  }
+
   code, pre, .font-mono {
     font-family: var(--font-mono), monospace;
   }
 }
 
-/* Custom delicate scrollbar */
+/* Custom clean scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #080809;
+  background: #08080a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2b261f;
+  background: #27272a;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c8a97e;
+  background: #71717a;
 }
 
 /* Subtle audio visualizer animation */

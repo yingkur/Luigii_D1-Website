@@ -7,7 +7,7 @@ import {
   BookingEnquiry,
   Edition
 } from './types';
-import { ARTIST_DATA, FEATURED_RELEASE } from './constants';
+import { ARTIST_DATA, PROJECT_25_RELEASE, D1_RELEASE, RELEASES } from './constants';
 import { hashActivationCode, generateActivationCode, generatePublicId } from './crypto';
 
 // In-Memory persistent store for server operations (survives dev hot reloads in global scope)
@@ -24,92 +24,113 @@ interface DatabaseState {
 
 declare global {
   // eslint-disable-next-line no-var
-  var __atlas_db: DatabaseState | undefined;
+  var __luigiid1_db: DatabaseState | undefined;
 }
 
 function initializeStore(): DatabaseState {
-  if (global.__atlas_db) {
-    return global.__atlas_db;
+  if (global.__luigiid1_db) {
+    return global.__luigiid1_db;
   }
 
-  // Pre-seed known test units for the demo release
-  const defaultBatchId = 'batch_init_001';
+  const allEditions = RELEASES.flatMap((r) => r.editions);
+
+  const p25BatchId = 'batch_p25_001';
+  const d1BatchId = 'batch_d1_001';
   const initialBatches: ProductionBatch[] = [
     {
-      id: defaultBatchId,
-      editionId: 'ed_card',
-      releaseId: FEATURED_RELEASE.id,
+      id: p25BatchId,
+      editionId: 'ed_p25_card',
+      releaseId: PROJECT_25_RELEASE.id,
       quantity: 50,
-      batchCode: 'BATCH-2025-CARD-A',
+      batchCode: 'BATCH-2026-P25-CARD-A',
       createdAt: new Date().toISOString(),
-      notes: 'Initial production run of The Album Card'
+      notes: "Initial monochrome card run for Project '25"
+    },
+    {
+      id: d1BatchId,
+      editionId: 'ed_d1_card',
+      releaseId: D1_RELEASE.id,
+      quantity: 30,
+      batchCode: 'BATCH-2024-D1-CARD-A',
+      createdAt: new Date(Date.now() - 86400000 * 30).toISOString(),
+      notes: 'Archival cobalt edition run for D1'
     }
   ];
 
-  // Specific demo units for testing the user journey:
-  // Unit 1: Card #0427 (from the UI Reference Mockup!) with code ATLS-7K9D-4M2P
-  const demoCode1 = 'ATLS-7K9D-4M2P';
+  // Pre-seeded test & showcase units across both worlds:
+  // Unit 1: Project '25 Card #0427 -> ATLS-7K9D-4M2P
   const unit1: PhysicalUnit = {
-    id: 'unit_0427',
-    publicId: 'atls-card-0427',
+    id: 'unit_p25_0427',
+    publicId: 'p25-card-0427',
     serialNumber: '#0427',
-    editionId: 'ed_card',
-    releaseId: FEATURED_RELEASE.id,
-    activationCodeHash: hashActivationCode(demoCode1),
+    editionId: 'ed_p25_card',
+    releaseId: PROJECT_25_RELEASE.id,
+    activationCodeHash: hashActivationCode('ATLS-7K9D-4M2P'),
     status: 'unredeemed',
-    batchId: defaultBatchId,
+    batchId: p25BatchId,
     createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
   };
 
-  // Unit 2: The Relic #0001 (Flagship VIP) with code ATLS-RELIC-0001
-  const demoCode2 = 'ATLS-GOLD-8899';
+  // Unit 2: Project '25 THE RELIC #0001 -> ATLS-GOLD-8899
   const unit2: PhysicalUnit = {
-    id: 'unit_relic_001',
-    publicId: 'atls-relic-0001',
+    id: 'unit_p25_relic_001',
+    publicId: 'p25-relic-0001',
     serialNumber: '#0001',
-    editionId: 'ed_relic',
-    releaseId: FEATURED_RELEASE.id,
-    activationCodeHash: hashActivationCode(demoCode2),
+    editionId: 'ed_p25_relic',
+    releaseId: PROJECT_25_RELEASE.id,
+    activationCodeHash: hashActivationCode('ATLS-GOLD-8899'),
     status: 'unredeemed',
-    batchId: defaultBatchId,
+    batchId: p25BatchId,
     createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
   };
 
-  // Unit 3: Already redeemed copy to test duplicate rejection
-  const demoCode3 = 'ATLS-CLAIMED-99';
+  // Unit 3: D1 Cobalt Album Card #0108 -> ATLS-BLUE-2024
   const unit3: PhysicalUnit = {
+    id: 'unit_d1_0108',
+    publicId: 'd1-card-0108',
+    serialNumber: '#0108',
+    editionId: 'ed_d1_card',
+    releaseId: D1_RELEASE.id,
+    activationCodeHash: hashActivationCode('ATLS-BLUE-2024'),
+    status: 'unredeemed',
+    batchId: d1BatchId,
+    createdAt: new Date(Date.now() - 86400000 * 12).toISOString(),
+  };
+
+  // Unit 4: Already redeemed copy to test duplicate rejection
+  const unit4: PhysicalUnit = {
     id: 'unit_claimed_0099',
-    publicId: 'atls-card-0099',
+    publicId: 'p25-card-0099',
     serialNumber: '#0099',
-    editionId: 'ed_card',
-    releaseId: FEATURED_RELEASE.id,
-    activationCodeHash: hashActivationCode(demoCode3),
+    editionId: 'ed_p25_card',
+    releaseId: PROJECT_25_RELEASE.id,
+    activationCodeHash: hashActivationCode('ATLS-CLAIMED-99'),
     status: 'redeemed',
-    batchId: defaultBatchId,
+    batchId: p25BatchId,
     createdAt: new Date(Date.now() - 86400000 * 10).toISOString(),
     redeemedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
     claimedBySession: 'demo-prior-session'
   };
 
-  const initialUnits = [unit1, unit2, unit3];
+  const initialUnits = [unit1, unit2, unit3, unit4];
 
   const db: DatabaseState = {
     artist: ARTIST_DATA,
-    releases: [FEATURED_RELEASE],
-    editions: FEATURED_RELEASE.editions,
+    releases: RELEASES,
+    editions: allEditions,
     batches: initialBatches,
     physicalUnits: initialUnits,
     entitlements: [],
     bookings: [
       {
         id: 'bk_demo_01',
-        name: 'Echoes Festival Curator',
-        email: 'curator@echoesfestival.is',
+        name: 'Lagos Independent Sound Showcase',
+        email: 'bookings@independent-sound.org',
         eventType: 'festival',
-        date: '2025-09-14',
-        location: 'Reykjavik, Iceland',
+        date: '2026-10-18',
+        location: 'Lagos / London',
         budgetRange: '$10k - $25k',
-        message: 'We would love to invite THE ATLAS for a sunset live performance featuring the full audio-visual installation.',
+        message: "We would love to host Luigii_D1 for a live audiovisual set bridging D1 and Project '25.",
         status: 'reviewed',
         createdAt: new Date(Date.now() - 86400000 * 4).toISOString()
       }
@@ -117,13 +138,11 @@ function initializeStore(): DatabaseState {
     analyticsEvents: []
   };
 
-  global.__atlas_db = db;
+  global.__luigiid1_db = db;
   return db;
 }
 
 export const db = initializeStore();
-
-// Database queries & mutations with atomic guards
 
 export function getArtistProfile(): ArtistProfile {
   return db.artist;
@@ -181,7 +200,7 @@ export function createBatchWithUnits(
   notes: string = ''
 ): { batch: ProductionBatch; generatedCredentials: Array<{ serial: string; publicId: string; activationCode: string }> } {
   const batchId = `batch_${Date.now()}`;
-  const batchCode = `BATCH-${new Date().getFullYear()}-${editionId.toUpperCase().slice(0, 4)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+  const batchCode = `BATCH-${new Date().getFullYear()}-${editionId.replace('ed_', '').toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
   const batch: ProductionBatch = {
     id: batchId,
@@ -224,7 +243,6 @@ export function createBatchWithUnits(
     });
   }
 
-  // Update edition manufactured count
   const edition = db.editions.find((e) => e.id === editionId);
   if (edition) {
     edition.unitsManufactured += quantity;
@@ -233,12 +251,10 @@ export function createBatchWithUnits(
   return { batch, generatedCredentials };
 }
 
-/**
- * Atomic redemption operation.
- */
 export interface RedeemResult {
   success: boolean;
   error?: string;
+  releaseId?: string;
   releaseSlug?: string;
   releaseTitle?: string;
   serialNumber?: string;
@@ -273,7 +289,6 @@ export function redeemUnit(
     };
   }
 
-  // Verify hash
   const computedHash = hashActivationCode(activationCode);
   if (computedHash !== unit.activationCodeHash) {
     return {
@@ -282,7 +297,6 @@ export function redeemUnit(
     };
   }
 
-  // Atomic state change
   unit.status = 'redeemed';
   unit.redeemedAt = new Date().toISOString();
   unit.claimedBySession = sessionId;
@@ -294,7 +308,6 @@ export function redeemUnit(
     edition.unitsRedeemed += 1;
   }
 
-  // Grant entitlement to the session
   const entitlement: Entitlement = {
     id: `ent_${Date.now()}`,
     sessionId,
@@ -308,16 +321,14 @@ export function redeemUnit(
 
   return {
     success: true,
-    releaseSlug: release?.slug || 'the-threshold',
-    releaseTitle: release?.title || 'The Threshold',
+    releaseId: release?.id || unit.releaseId,
+    releaseSlug: release?.slug || PROJECT_25_RELEASE.slug,
+    releaseTitle: release?.title || PROJECT_25_RELEASE.title,
     serialNumber: unit.serialNumber,
     editionName: edition?.name || 'Physical Edition'
   };
 }
 
-/**
- * Checks if a session has an active entitlement for a release.
- */
 export function hasEntitlementForRelease(sessionId: string | undefined, releaseId: string): boolean {
   if (!sessionId) return false;
   return db.entitlements.some((e) => e.sessionId === sessionId && e.releaseId === releaseId);
